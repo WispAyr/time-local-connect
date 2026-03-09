@@ -896,6 +896,32 @@ html, body {
 .pomodoro-dot.active { border-color: var(--accent); box-shadow: 0 0 8px rgba(74,158,255,0.4); }
 
 /* ---- Theme Overrides ---- */
+/* ---- Sync Indicator ---- */
+.sync-indicator {
+  position: fixed;
+  bottom: 0.8rem; right: 0.8rem;
+  display: flex; align-items: center; gap: 0.35rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  z-index: 50;
+  opacity: 0.4;
+  transition: opacity 0.3s ease;
+  cursor: default;
+  padding: 0.3rem 0.5rem;
+  background: rgba(0,0,0,0.3);
+  border-radius: 4px;
+}
+.sync-indicator:hover { opacity: 1; }
+.sync-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 [data-theme="amber"] { --accent: #ffaa33; }
 [data-theme="green"] { --accent: #33ff88; }
 [data-theme="blue"] { --accent: #4a9eff; }

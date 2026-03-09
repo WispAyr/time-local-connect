@@ -1,6 +1,8 @@
 // Time — by Local Connect
 // Main application: router, settings, keyboard shortcuts, all modes
 
+import { startSync, accurateNow, accurateUTC, accurateTimeInTZ, createSyncIndicator, getSyncStatus } from './timesync.js';
+
 const MODES = [
   { id: 'broadcast', name: 'Broadcast Clock', desc: 'Professional segment wheel with sweep hand', tag: 'broadcast', path: '/broadcast' },
   { id: 'studio-led', name: 'Studio LED', desc: 'Green dot matrix with sweep second indicator', tag: 'broadcast', path: '/studio-led' },
@@ -46,16 +48,11 @@ function getParams() {
 }
 
 function getTimeInTZ(tz) {
-  if (!tz) return new Date();
-  try {
-    const s = new Date().toLocaleString('en-US', { timeZone: tz });
-    return new Date(s);
-  } catch { return new Date(); }
+  return accurateTimeInTZ(tz || undefined);
 }
 
 function utcNow() {
-  const d = new Date();
-  return { h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds(), ms: d.getUTCMilliseconds(), date: d };
+  return accurateUTC();
 }
 
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -63,13 +60,20 @@ function pad(n) { return String(n).padStart(2, '0'); }
 function fmtDate(d) {
   const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  // Support both real Date and our timezone proxy objects
+  const day = typeof d.getDay === 'function' ? d.getDay() : 0;
+  const date = typeof d.getDate === 'function' ? d.getDate() : 1;
+  const month = typeof d.getMonth === 'function' ? d.getMonth() : 0;
+  const year = typeof d.getFullYear === 'function' ? d.getFullYear() : 2026;
+  return `${days[day]}, ${date} ${months[month]} ${year}`;
 }
 
 function fmtDateUTC(d) {
+  // Always use the accurate now for UTC formatting
+  const now = accurateNow();
   const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${days[d.getUTCDay()]}, ${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${days[now.getUTCDay()]}, ${now.getUTCDate()} ${months[now.getUTCMonth()]} ${now.getUTCFullYear()}`;
 }
 
 function hslColor(seconds, ms) {
@@ -176,7 +180,7 @@ function renderLanding() {
 }
 
 function getPreviewHtml(m) {
-  const now = new Date();
+  const now = accurateNow();
   const t = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   
   const previewMap = {
@@ -282,7 +286,7 @@ function renderBroadcast(root) {
   function draw() {
     const w = canvas.width, h = canvas.height;
     const cx = w/2, cy = h/2, r = w*0.45;
-    const now = new Date();
+    const now = accurateNow();
     const mins = now.getMinutes() + now.getSeconds()/60 + now.getMilliseconds()/60000;
     const secs = now.getSeconds() + now.getMilliseconds()/1000;
     
@@ -456,7 +460,7 @@ function renderStudioLED(root) {
                      settings.theme === 'blue' ? [74,158,255] : [51,255,136];
   
   function draw() {
-    const now = new Date();
+    const now = accurateNow();
     const text = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const cols = renderText(text);
     
@@ -543,7 +547,7 @@ function renderAnalogue(root) {
   function draw() {
     const w = canvas.width, h = canvas.height;
     const cx = w/2, cy = h/2, r = w * 0.42;
-    const now = new Date();
+    const now = accurateNow();
     const secs = now.getSeconds() + now.getMilliseconds()/1000;
     const mins = now.getMinutes() + secs/60;
     const hrs = (now.getHours() % 12) + mins/60;
@@ -648,7 +652,7 @@ function renderFlip(root) {
   flipPrevDigits = {};
   
   function update() {
-    const now = new Date();
+    const now = accurateNow();
     const digits = {
       h1: pad(now.getHours())[0], h2: pad(now.getHours())[1],
       m1: pad(now.getMinutes())[0], m2: pad(now.getMinutes())[1],
@@ -698,7 +702,7 @@ function renderMinimal(root) {
   </div>`;
   
   function update() {
-    const now = settings.tz ? getTimeInTZ(settings.tz) : new Date();
+    const now = settings.tz ? getTimeInTZ(settings.tz) : accurateNow();
     document.getElementById('min-time').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
     document.getElementById('min-sec').textContent = pad(now.getSeconds());
     document.getElementById('min-date').textContent = fmtDate(now);
@@ -717,7 +721,7 @@ function renderNixie(root) {
   </div>`;
   
   function update() {
-    const now = settings.tz ? getTimeInTZ(settings.tz) : new Date();
+    const now = settings.tz ? getTimeInTZ(settings.tz) : accurateNow();
     const h = pad(now.getHours()), m = pad(now.getMinutes()), s = pad(now.getSeconds());
     
     const tubes = document.getElementById('nixie-tubes');
@@ -766,7 +770,7 @@ function renderShack(root) {
   }
   
   function update() {
-    const now = new Date();
+    const now = accurateNow();
     const utc = utcNow();
     const local = settings.tz ? getTimeInTZ(settings.tz) : now;
     
@@ -830,7 +834,7 @@ function gridToLatLon(grid) {
 
 function getSunTimes(grid) {
   const { lat, lon } = gridToLatLon(grid);
-  const now = new Date();
+  const now = accurateNow();
   const doy = Math.floor((now - new Date(now.getUTCFullYear(),0,0)) / 86400000);
   const B = 2 * Math.PI / 365 * (doy - 81);
   const EqT = 9.87 * Math.sin(2*B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
@@ -946,7 +950,7 @@ function renderPropagation(root) {
     drawSimpleWorld(mapCtx, w, h);
     
     // Grey line (day/night terminator)
-    const now = new Date();
+    const now = accurateNow();
     const doy = Math.floor((now - new Date(now.getUTCFullYear(),0,0)) / 86400000);
     const hourAngle = (now.getUTCHours() + now.getUTCMinutes()/60) / 24 * 360;
     const decl = 23.45 * Math.sin((2*Math.PI/365) * (doy - 81));
@@ -999,7 +1003,7 @@ function renderPropagation(root) {
   
   function update() {
     const utc = utcNow();
-    const local = settings.tz ? getTimeInTZ(settings.tz) : new Date();
+    const local = settings.tz ? getTimeInTZ(settings.tz) : accurateNow();
     
     document.getElementById('prop-utc').textContent = `${pad(utc.h)}:${pad(utc.m)}:${pad(utc.s)}`;
     document.getElementById('prop-local').textContent = `${pad(local.getHours())}:${pad(local.getMinutes())}:${pad(local.getSeconds())}`;
@@ -1091,7 +1095,7 @@ function renderWorld(root) {
     let html = '';
     for (const zone of defaultZones) {
       const t = getTimeInTZ(zone.tz);
-      const offset = new Date().toLocaleString('en-US', { timeZone: zone.tz, timeZoneName: 'short' }).split(' ').pop();
+      const offset = accurateNow().toLocaleString('en-US', { timeZone: zone.tz, timeZoneName: 'short' }).split(' ').pop();
       html += `<div class="world-column">
         <div class="world-city">${zone.city}</div>
         <div class="world-time-value">${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}</div>
@@ -1152,7 +1156,7 @@ function renderBinary(root) {
   </div>`;
   
   function update() {
-    const now = new Date();
+    const now = accurateNow();
     const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
     const digits = [Math.floor(h/10), h%10, Math.floor(m/10), m%10, Math.floor(s/10), s%10];
     const labels = ['H','H','M','M','S','S'];
@@ -1187,7 +1191,7 @@ function renderSpectrum(root) {
   </div>`;
   
   function update() {
-    const now = new Date();
+    const now = accurateNow();
     const s = now.getSeconds(), ms = now.getMilliseconds();
     const color = hslColor(s, ms);
     
@@ -1379,8 +1383,11 @@ document.getElementById('settings-share').onclick = () => {
 
 // ---- Init ----
 window.addEventListener('popstate', route);
-
-// Make navigate available globally for onclick handlers
 window.navigate = navigate;
+
+// Start time sync and add indicator
+startSync().then(() => {
+  document.body.appendChild(createSyncIndicator());
+});
 
 route();
