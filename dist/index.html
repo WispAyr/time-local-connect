@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Time — by Local Connect</title>
+  <meta name="description" content="Beautiful multi-mode clock displays for studios, radio shacks, and control rooms.">
+  <meta name="theme-color" content="#0a0a0f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕐</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&family=Orbitron:wght@400;500;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="settings-panel" class="settings-panel hidden">
+    <div class="settings-inner">
+      <button class="settings-close" id="settings-close">&times;</button>
+      <h2>Settings</h2>
+      <div class="settings-grid">
+        <label>Callsign <input type="text" id="set-call" placeholder="GM3ABC"></label>
+        <label>Grid Locator <input type="text" id="set-grid" placeholder="IO75wu"></label>
+        <label>Timezone
+          <select id="set-tz">
+            <option value="">Local</option>
+            <option value="UTC">UTC</option>
+            <option value="Europe/London">London</option>
+            <option value="America/New_York">New York</option>
+            <option value="America/Chicago">Chicago</option>
+            <option value="America/Denver">Denver</option>
+            <option value="America/Los_Angeles">Los Angeles</option>
+            <option value="Europe/Berlin">Berlin</option>
+            <option value="Europe/Paris">Paris</option>
+            <option value="Asia/Tokyo">Tokyo</option>
+            <option value="Asia/Shanghai">Shanghai</option>
+            <option value="Australia/Sydney">Sydney</option>
+            <option value="Pacific/Auckland">Auckland</option>
+          </select>
+        </label>
+        <label>Label <input type="text" id="set-name" placeholder="Studio 1"></label>
+        <label>Theme
+          <select id="set-theme">
+            <option value="">Default</option>
+            <option value="amber">Amber</option>
+            <option value="green">Green</option>
+            <option value="blue">Blue</option>
+            <option value="red">Red</option>
+            <option value="cyan">Cyan</option>
+          </select>
+        </label>
+      </div>
+      <div class="settings-actions">
+        <button id="settings-apply" class="btn-primary">Apply & Update URL</button>
+        <button id="settings-share" class="btn-secondary">Copy Share URL</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
